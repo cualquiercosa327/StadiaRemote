@@ -87,25 +87,27 @@ entirely.
 
 ## Firmware - where it comes from, and how to verify it
 
-There are two ways to get the 316382 firmware, and you do **not** need to hunt for a
-separate file in most cases:
+The Google OTA binaries are not committed or bundled in release archives. Download them
+from Google's original distribution endpoint with the included script:
 
-1. **Already inside the flasher (easiest).** The local flasher in `tools/flasher/src/data/`
-   ships the exact 316382 image it flashes. If you use this kit's flasher, the firmware is
-   already there - nothing else to download. This is how the kit is designed to be used.
-2. **From the community / original source (if you need a standalone copy).** The image is
-   a Google OTA package originally published at
-   `https://edgedl.me.gvt1.com/edgedl/googletv-eureka/stable-channel/` (the hash in the
-   filename is its SHA1). Community archives preserve it, for example:
-   - `https://github.com/AlexDev404/Stadia-Controller-Bluetooth-Firmware-Bin`
-   - `https://github.com/vouiren/StadiaFW`
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "scripts\download-firmware-下载固件.ps1"
+```
 
-   An AI assistant can locate one of these from the filename and checksums below.
+The script downloads both 316382 and 282115, checks the exact file size and SHA-256, and
+places verified copies in `firmware_lab/stadiatool_win/data/` and
+`tools/flasher/src/data/`. The local WebHID flasher works after this one-time download.
+The downloaded binaries are ignored by Git and must not be added to a release archive.
 
-The standalone `firmware/` folder in this repository contains **checksums only**, not the
-binary (to avoid redistributing a Google OTA image). Verify whichever copy you use:
+Original distribution base URL:
+`https://edgedl.me.gvt1.com/edgedl/googletv-eureka/stable-channel/`
 
-Expected file:
+Community archives also preserve these images, for example:
+
+- `https://github.com/AlexDev404/Stadia-Controller-Bluetooth-Firmware-Bin`
+- `https://github.com/vouiren/StadiaFW`
+
+If you obtain a copy elsewhere, verify it before use. Expected 316382 file:
 
 ```
 ota.316382.stable-channel.gotham-pvt-b.da986392604309ea67eab5fa84f747e955f2875c.bin
@@ -117,7 +119,7 @@ ota.316382.stable-channel.gotham-pvt-b.da986392604309ea67eab5fa84f747e955f2875c.
 | SHA256 | `4545a7bcc889b911f19409ae363586806922c1423ca519ccdb44c595c1d9c261` |
 | Size | 4,163,944 bytes |
 
-Place the downloaded file in `firmware/`, then verify before flashing:
+To verify a manually downloaded copy, run these commands from its directory before flashing:
 
 ```cmd
 certutil -hashfile ota.316382...bin SHA1

@@ -11,6 +11,7 @@ StadiaRemote v1.5.0 Windows management scripts.
 | `status-stadiaremote-状态查询.vbs` | Show receiver, battery, and microphone status |
 | `switch-gamepad-切换手柄模式.vbs` | Launch the Xbox 360 / PS4 mode switcher |
 | `wifi-setup-配置手柄WiFi.vbs` | Launch the BLE Wi-Fi provisioning GUI |
+| `download-firmware-下载固件.ps1` | Download the official Google OTA images, verify SHA-256, and populate the local flasher/tool directories |
 
 The `*.example` files are optional hand-editable templates for backup, provisioning, router DNS, and the local WebHID flasher.
 

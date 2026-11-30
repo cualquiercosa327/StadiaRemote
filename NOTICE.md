@@ -63,9 +63,11 @@ to their respective authors.
 - File: `ota.316382.stable-channel.gotham-pvt-b.da986392604309ea67eab5fa84f747e955f2875c.bin`
 - Origin: Google official OTA package
 - Role: restoring an own device to a working retail firmware.
-- Note: the binary ships with the bundled WebHID flasher under
-  `tools/flasher/src/data/` so it works out of the box; the standalone `firmware/`
-  folder contains checksums only. Evaluate applicable terms before any redistribution.
+- Note: the binary is not committed or bundled in release archives. Run
+  `scripts/download-firmware-下载固件.ps1` to download the official OTA image into
+  `tools/flasher/src/data/` and verify its fixed SHA-256 before using the local flasher.
+  The standalone `firmware/` folder contains checksums only. Evaluate applicable terms
+  before any redistribution.
 
 ---
 

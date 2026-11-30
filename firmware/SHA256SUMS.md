@@ -41,12 +41,9 @@ Built from the stock `316382` image above with `firmware_lab/build_316382_custom
 
 ## Release archive
 
-| File | SHA-256 |
-|---|---|
-| `StadiaRemote-v1.5.0-release.zip` | `ffcb096619227bf0f7f3c38b2f4e3197ae5f88ade41f289487f3fbcd714f785d` |
+The release archive SHA-256 is published with the GitHub Release asset.
 
-This is a Google OTA image. It is shipped inside the bundled WebHID flasher at
-`../tools/flasher/src/data/` so the flasher works out of the box; the standalone
-`firmware/` folder holds checksums only. If you need a separate copy, obtain it from a
-community source and verify the hashes above before use. Use it only for restoring your
+This is a Google OTA image. It is not committed or bundled in release archives. Run
+`../scripts/download-firmware-下载固件.ps1` from PowerShell to download the official image
+into the local flasher and verify its SHA-256 before use. Use it only for restoring your
 own controller. See `../NOTICE.md` for attribution and legal notes.

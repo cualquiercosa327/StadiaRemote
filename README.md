@@ -1,5 +1,8 @@
 # StadiaRemote v1.5.0
 
+> **Security repack (2026-11-30):** Google OTA and generated firmware binaries are no
+> longer included. Run the verified download script described below before flashing.
+
 Windows dual-mode (1000 Hz Wired USB + 250 Hz 5 GHz Wi-Fi) suite and custom `316382` firmware toolkit for the **Google Stadia Controller**.
 
 > **End-User Guide (Bilingual English / 中文):** See [StadiaRemote1.5.0使用说明-UserGuide.md](StadiaRemote1.5.0使用说明-UserGuide.md).
@@ -46,10 +49,14 @@ Windows dual-mode (1000 Hz Wired USB + 250 Hz 5 GHz Wi-Fi) suite and custom `316
 
 - `firmware_lab/` — Custom firmware builder, `sdp_win`, `stadiatool_win`, Zadig, `out/`, and `一键刷机-FlashFirmware.bat`
 - `tools/stadiacast-125hz/` — `launcher_125hz.py`, `patch-stadiacast.ps1`, `wired_bridge.py`, `status_helper.py`, `wifi_provision.py`, `ViGEmClient.dll`
-- `scripts/` — Bilingual silent VBS/PS1 management scripts (start, stop, restart, status, mode switch, Wi-Fi setup)
+- `scripts/` — Bilingual silent VBS/PS1 management scripts (start, stop, restart, status, mode switch, Wi-Fi setup, verified firmware download)
 - `drivers/` — VB-CABLE and HidHide installers (auto-configured by `scripts/install-stadiaremote-安装配置.vbs`)
 - `firmware/SHA256SUMS.md` — Stock/custom firmware and bundled tool checksums
 - `tools/flasher/`, `docs/`, `configurator.html` — Legacy WebHID flasher and 169429 upgrade documentation/tools
 - `StadiaRemote1.5.0使用说明-UserGuide.md` — Bilingual (English / 中文) end-user manual
 
 The `stadiacast 1.4.0` receiver and ViGEmBus driver are not bundled in this source tree. Obtain them separately and place the receiver under `stadiacast\stadiacast-1.4.0-windows-x86_64\` before running the management scripts.
+
+Google OTA binaries and generated custom firmware are also excluded from Git and release
+archives. Run `scripts/download-firmware-下载固件.ps1` once to download the official OTA
+images and verify their fixed SHA-256 values before using the flasher or builder.

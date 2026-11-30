@@ -12,3 +12,8 @@ __pycache__/
 *.zip
 backup-*/
 *备份/
+
+# Google OTA images and generated firmware (download with scripts/download-firmware-下载固件.ps1)
+firmware_lab/stadiatool_win/data/ota.*.stable-channel.gotham-pvt-*.bin
+tools/flasher/src/data/ota.*.stable-channel.gotham-pvt-*.bin
+firmware_lab/out/*.bin
