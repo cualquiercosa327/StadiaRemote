@@ -1,0 +1,14 @@
+# Local runtime data
+logs/
+*.log
+*.jsonl
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local backups and release archives
+*.orig
+*.zip
+backup-*/
+*备份/

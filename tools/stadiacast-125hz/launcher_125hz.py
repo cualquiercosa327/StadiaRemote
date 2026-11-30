@@ -29,15 +29,26 @@ import ctypes
 from ctypes import wintypes
 import dataclasses
 import sys
+import threading
+import time
 
 
-# ---- Windows SendInput helper for Capture / Assistant hotkeys --------------------
+# ---- Windows SendInput helper for Capture / Assistant / Fn hotkeys ----------------
 _VK_LWIN = 0x5B
 _VK_MENU = 0x12
 _VK_SNAPSHOT = 0x2C
 _VK_H = 0x48
 _VK_R = 0x52
-_EXTENDED_VKS = frozenset({_VK_LWIN, _VK_SNAPSHOT})
+_VK_VOLUME_MUTE = 0xAD
+_VK_VOLUME_DOWN = 0xAE
+_VK_VOLUME_UP = 0xAF
+_VK_MEDIA_NEXT = 0xB0
+_VK_MEDIA_PREV = 0xB1
+_VK_MEDIA_PLAY_PAUSE = 0xB3
+_EXTENDED_VKS = frozenset({
+    _VK_LWIN, _VK_SNAPSHOT, _VK_VOLUME_MUTE, _VK_VOLUME_DOWN,
+    _VK_VOLUME_UP, _VK_MEDIA_NEXT, _VK_MEDIA_PREV, _VK_MEDIA_PLAY_PAUSE,
+})
 
 
 def _send_win_hotkey(*vks):
@@ -78,17 +89,26 @@ def _send_win_hotkey(*vks):
         _fields_ = [("type", wintypes.DWORD), ("union", _INPUT_UNION)]
 
     user32 = ctypes.windll.user32
-    sequence = [(vk, False) for vk in vks] + [(vk, True) for vk in reversed(vks)]
-    arr = (_INPUT * len(sequence))()
-    for i, (vk, is_up) in enumerate(sequence):
-        flags = 0x0001 if vk in _EXTENDED_VKS else 0
-        if is_up:
-            flags |= 0x0002
+    down_arr = (_INPUT * len(vks))()
+    up_arr = (_INPUT * len(vks))()
+    for i, vk in enumerate(vks):
+        ext = 0x0001 if vk in _EXTENDED_VKS else 0
         scan = user32.MapVirtualKeyW(vk, 0) & 0xFF
-        arr[i].type = 1  # INPUT_KEYBOARD
-        arr[i].union.ki = _KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=flags, time=0, dwExtraInfo=0)
-    sent = user32.SendInput(len(arr), arr, ctypes.sizeof(_INPUT))
-    return sent == len(arr)
+        down_arr[i].type = 1  # INPUT_KEYBOARD
+        down_arr[i].union.ki = _KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=ext, time=0, dwExtraInfo=0)
+    for i, vk in enumerate(reversed(vks)):
+        ext = 0x0001 if vk in _EXTENDED_VKS else 0
+        scan = user32.MapVirtualKeyW(vk, 0) & 0xFF
+        up_arr[i].type = 1  # INPUT_KEYBOARD
+        up_arr[i].union.ki = _KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=ext | 0x0002, time=0, dwExtraInfo=0)
+
+    def _fire():
+        user32.SendInput(len(down_arr), down_arr, ctypes.sizeof(_INPUT))
+        time.sleep(0.035)
+        user32.SendInput(len(up_arr), up_arr, ctypes.sizeof(_INPUT))
+
+    threading.Thread(target=_fire, daemon=True).start()
+    return True
 
 
 def _install_125hz_patch():
@@ -164,11 +184,120 @@ def _install_125hz_patch():
     _ip.InputDecoder._slim = _dedup_slim
     _ip.InputDecoder._gamepad_v2 = _sparse_gamepad_v2
 
-    # 4. Prevent rpc_input from clobbering active 125 Hz game session input on ViGEm
+    # 4. Prevent rpc_input from clobbering active 125 Hz game session input on ViGEm,
+    #    apply Assistant >= 1.0s Fn combos on game-channel frames, and support Xbox/PS4 mode.
     _orig_vg_on_event = _vg.VirtualGamepads.on_event
     _orig_vg_release = _vg.VirtualGamepads.release
     _orig_vg_close = _vg.VirtualGamepads.close
     stadia_mask = int(_gp.Button.STADIA)
+    _ast_states = {}  # label -> {"held": bool, "down_at": float, "fn_used": bool, "prev_btns": int}
+    _ds4_pads = {}    # label -> vgamepad.VDS4Gamepad
+    _last_modes = {}  # label -> "xbox" | "ps4"
+
+    def _pulse_wifi_mode(vg_self, label, mode):
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+
+        def _worker():
+            pulses = 2 if mode == "ps4" else 1
+            for idx in range(pulses):
+                with contextlib.suppress(Exception):
+                    loop.call_soon_threadsafe(vg_self._rumble, label, 150, 110)
+                time.sleep(0.11)
+                with contextlib.suppress(Exception):
+                    loop.call_soon_threadsafe(vg_self._rumble, label, 0, 0)
+                if idx + 1 < pulses:
+                    time.sleep(0.09)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _read_gamepad_mode():
+        try:
+            with open(r"D:\google stadia\gamepad_mode.txt", "r", encoding="utf-8") as f:
+                m = f.read().strip().lower()
+                if m in ("ps4", "ds4"):
+                    return "ps4"
+        except OSError:
+            pass
+        return "xbox"
+
+    def _apply_ds4_event(pad, btns_int, axes, triggers):
+        up = bool(btns_int & int(_gp.Button.DPAD_UP))
+        dn = bool(btns_int & int(_gp.Button.DPAD_DOWN))
+        lf = bool(btns_int & int(_gp.Button.DPAD_LEFT))
+        rt = bool(btns_int & int(_gp.Button.DPAD_RIGHT))
+        if up and rt: d_nib = 1
+        elif dn and rt: d_nib = 3
+        elif dn and lf: d_nib = 5
+        elif up and lf: d_nib = 7
+        elif up: d_nib = 0
+        elif rt: d_nib = 2
+        elif dn: d_nib = 4
+        elif lf: d_nib = 6
+        else: d_nib = 8
+
+        l2 = max(0, min(255, int(triggers.get("l", axes.get("lt", 0)))))
+        r2 = max(0, min(255, int(triggers.get("r", axes.get("rt", 0)))))
+
+        wb = d_nib
+        if btns_int & int(_gp.Button.X): wb |= 1 << 4
+        if btns_int & int(_gp.Button.A): wb |= 1 << 5
+        if btns_int & int(_gp.Button.B): wb |= 1 << 6
+        if btns_int & int(_gp.Button.Y): wb |= 1 << 7
+        if btns_int & int(_gp.Button.L1): wb |= 1 << 8
+        if btns_int & int(_gp.Button.R1): wb |= 1 << 9
+        if l2 > 15: wb |= 1 << 10
+        if r2 > 15: wb |= 1 << 11
+        if btns_int & int(_gp.Button.OPTIONS): wb |= 1 << 12
+        if btns_int & int(_gp.Button.MENU): wb |= 1 << 13
+        if btns_int & int(_gp.Button.L3): wb |= 1 << 14
+        if btns_int & int(_gp.Button.R3): wb |= 1 << 15
+
+        lx = int(axes.get("lx", 0))
+        ly = int(axes.get("ly", 0))
+        rx = int(axes.get("rx", 0))
+        ry = int(axes.get("ry", 0))
+        pad.report.bThumbLX = max(0, min(255, (lx + 32768) >> 8))
+        pad.report.bThumbLY = max(0, min(255, (32767 - ly) >> 8))
+        pad.report.bThumbRX = max(0, min(255, (rx + 32768) >> 8))
+        pad.report.bThumbRY = max(0, min(255, (32767 - ry) >> 8))
+        pad.report.wButtons = wb
+        pad.report.bSpecial = 1 if (btns_int & stadia_mask) else 0
+        pad.report.bTriggerL = l2
+        pad.report.bTriggerR = r2
+        pad.update()
+
+    def _process_game_fn(label, btns_int):
+        st = _ast_states.get(label)
+        if not st:
+            return btns_int
+        now = time.monotonic()
+        fn_ready = st["held"] and (now - st["down_at"]) >= 1.0
+        prev_b = st.get("prev_btns", 0)
+        st["prev_btns"] = btns_int
+        if not fn_ready:
+            return btns_int
+        rising = btns_int & ~prev_b
+        fn_map = (
+            (int(_gp.Button.DPAD_UP), _VK_VOLUME_UP),
+            (int(_gp.Button.DPAD_DOWN), _VK_VOLUME_DOWN),
+            (int(_gp.Button.DPAD_LEFT), _VK_MEDIA_PREV),
+            (int(_gp.Button.DPAD_RIGHT), _VK_MEDIA_NEXT),
+            (int(_gp.Button.A), _VK_MEDIA_PLAY_PAUSE),
+            (int(_gp.Button.B), _VK_VOLUME_MUTE),
+        )
+        for mask, vk in fn_map:
+            if rising & mask:
+                st["fn_used"] = True
+                _send_win_hotkey(vk)
+        suppress = (
+            int(_gp.Button.DPAD_UP) | int(_gp.Button.DPAD_DOWN)
+            | int(_gp.Button.DPAD_LEFT) | int(_gp.Button.DPAD_RIGHT)
+            | int(_gp.Button.A) | int(_gp.Button.B)
+        )
+        return btns_int & ~suppress
 
     def _merged_vg_on_event(self, ev):
         label = str(ev.get("controller") or "")
@@ -200,16 +329,65 @@ def _install_125hz_patch():
                     "axes": {"lx": merged.lx, "ly": merged.ly, "rx": merged.rx, "ry": merged.ry},
                     "triggers": {"l": merged.l2, "r": merged.r2},
                 }
+
+            raw_b = ev.get("buttons", 0)
+            btns_int = int(raw_b, 16) if isinstance(raw_b, str) else int(raw_b)
+            filtered = _process_game_fn(label, btns_int)
+            if filtered != btns_int:
+                ev = dict(ev)
+                ev["buttons"] = f"0x{filtered:08x}" if isinstance(raw_b, str) else filtered
+                btns_int = filtered
+
+            cur_mode = _read_gamepad_mode()
+            prev_mode = _last_modes.get(label)
+            if prev_mode is None:
+                _last_modes[label] = cur_mode
+            elif cur_mode != prev_mode:
+                _last_modes[label] = cur_mode
+                _pulse_wifi_mode(self, label, cur_mode)
+
+            if cur_mode == "ps4":
+                if label in getattr(self, "_pads", {}):
+                    _orig_vg_release(self, label)
+                try:
+                    import vgamepad as _vgp
+                    pad = _ds4_pads.get(label)
+                    if pad is None:
+                        pad = _vgp.VDS4Gamepad()
+                        _ds4_pads[label] = pad
+                    _apply_ds4_event(pad, btns_int, ev.get("axes") or {}, ev.get("triggers") or {})
+                    return
+                except Exception:
+                    pass
+            elif label in _ds4_pads:
+                old_pad = _ds4_pads.pop(label, None)
+                if old_pad is not None:
+                    with contextlib.suppress(Exception):
+                        old_pad.reset()
+                        old_pad.update()
+                    del old_pad
         return _orig_vg_on_event(self, ev)
 
     def _merged_vg_release(self, label):
         getattr(self, "_last_game_states", {}).pop(label, None)
         getattr(self, "_stadia_held", {}).pop(label, None)
+        _ast_states.pop(str(label), None)
+        pad = _ds4_pads.pop(str(label), None)
+        if pad is not None:
+            with contextlib.suppress(Exception):
+                pad.reset()
+                pad.update()
         return _orig_vg_release(self, label)
 
     def _merged_vg_close(self):
         getattr(self, "_last_game_states", {}).clear()
         getattr(self, "_stadia_held", {}).clear()
+        _ast_states.clear()
+        for pad in _ds4_pads.values():
+            with contextlib.suppress(Exception):
+                pad.reset()
+                pad.update()
+        _ds4_pads.clear()
         return _orig_vg_close(self)
 
     _vg.VirtualGamepads.on_event = _merged_vg_on_event
@@ -223,6 +401,13 @@ def _install_125hz_patch():
         _orig_cs_reset_boot = _cs.ControllerSession.reset_boot_state
         cap_mask = int(_gp.Button.CAPTURE)
         ast_mask = int(_gp.Button.ASSISTANT)
+        up_mask = int(_gp.Button.DPAD_UP)
+        down_mask = int(_gp.Button.DPAD_DOWN)
+        left_mask = int(_gp.Button.DPAD_LEFT)
+        right_mask = int(_gp.Button.DPAD_RIGHT)
+        a_mask = int(_gp.Button.A)
+        b_mask = int(_gp.Button.B)
+        x_mask = int(_gp.Button.X)
 
         def _cancel_capture_timer(self):
             timer = getattr(self, "_capture_timer", None)
@@ -230,21 +415,13 @@ def _install_125hz_patch():
                 timer.cancel()
                 self._capture_timer = None
 
-        def _cancel_assistant_timer(self):
-            timer = getattr(self, "_assistant_timer", None)
-            if timer is not None:
-                timer.cancel()
-                self._assistant_timer = None
-
         def _on_capture_long_press(self):
             self._capture_timer = None
             self._capture_long_fired = True
             ok = _send_win_hotkey(_VK_LWIN, _VK_MENU, _VK_R)
             self.log("capture_button", action="record_toggle", hotkey="Win+Alt+R", ok=ok)
 
-        def _on_assistant_long_press(self):
-            self._assistant_timer = None
-            self._assistant_long_fired = True
+        def _toggle_assistant_mic(self):
             has_mic_sink = bool(
                 getattr(self, "mic_record", False)
                 or (getattr(self, "rx", None) is not None and self.rx.mic_device is not None)
@@ -254,13 +431,19 @@ def _install_125hz_patch():
                     self.mic_stop(reason="assistant")
                 else:
                     self.mic_start(reason="assistant")
-                self.log("assistant_button", action="mic_toggle", trigger="long_press", on=bool(self.mic_on))
+                is_on = bool(self.mic_on)
+                freq = 880 if is_on else 440
+                threading.Thread(
+                    target=ctypes.windll.kernel32.Beep, args=(freq, 90), daemon=True
+                ).start()
+                self.log("assistant_button", action="mic_toggle", trigger="press", on=is_on)
             else:
                 ok = _send_win_hotkey(_VK_LWIN, _VK_H)
                 self.log("assistant_button", action="voice_typing", hotkey="Win+H", ok=ok)
 
         def _handle_extra_buttons(self, state):
-            cap_now = bool(state.buttons & cap_mask)
+            btns = state.buttons
+            cap_now = bool(btns & cap_mask)
             cap_prev = getattr(self, "_capture_held", False)
             if cap_now and not cap_prev:
                 self._capture_held = True
@@ -268,7 +451,7 @@ def _install_125hz_patch():
                 _cancel_capture_timer(self)
                 with contextlib.suppress(RuntimeError):
                     self._capture_timer = asyncio.get_running_loop().call_later(
-                        0.6, _on_capture_long_press, self
+                        0.35, _on_capture_long_press, self
                     )
             elif not cap_now and cap_prev:
                 self._capture_held = False
@@ -277,20 +460,39 @@ def _install_125hz_patch():
                     ok = _send_win_hotkey(_VK_LWIN, _VK_SNAPSHOT)
                     self.log("capture_button", action="screenshot", hotkey="Win+PrtScn", ok=ok)
 
-            ast_now = bool(state.buttons & ast_mask)
-            ast_prev = getattr(self, "_assistant_held", False)
+            label = str(getattr(self, "name", None) or (self.state.get("key") if isinstance(getattr(self, "state", None), dict) else "") or "c0")
+            ast_st = _ast_states.setdefault(label, {"held": False, "down_at": 0.0, "fn_used": False, "prev_btns": 0})
+            ast_now = bool(btns & ast_mask)
+            ast_prev = ast_st["held"]
+            now = time.monotonic()
             if not getattr(self, "mic_ptt", False):
                 if ast_now and not ast_prev:
-                    self._assistant_held = True
-                    self._assistant_long_fired = False
-                    _cancel_assistant_timer(self)
-                    with contextlib.suppress(RuntimeError):
-                        self._assistant_timer = asyncio.get_running_loop().call_later(
-                            0.6, _on_assistant_long_press, self
-                        )
+                    ast_st["held"] = True
+                    ast_st["down_at"] = now
+                    ast_st["fn_used"] = False
                 elif not ast_now and ast_prev:
-                    self._assistant_held = False
-                    _cancel_assistant_timer(self)
+                    ast_st["held"] = False
+                    if not ast_st["fn_used"] and (now - ast_st["down_at"]) < 1.0:
+                        _toggle_assistant_mic(self)
+
+            # Fn media combos in menu mode (when game channel isn't active)
+            prev_btns = getattr(self, "_fn_prev_buttons", 0)
+            self._fn_prev_buttons = btns
+            if ast_now and (now - ast_st["down_at"]) >= 1.0:
+                rising = btns & ~prev_btns
+                fn_map = (
+                    (up_mask, _VK_VOLUME_UP, "volume_up"),
+                    (down_mask, _VK_VOLUME_DOWN, "volume_down"),
+                    (left_mask, _VK_MEDIA_PREV, "media_prev"),
+                    (right_mask, _VK_MEDIA_NEXT, "media_next"),
+                    (a_mask, _VK_MEDIA_PLAY_PAUSE, "media_play_pause"),
+                    (b_mask, _VK_VOLUME_MUTE, "volume_mute"),
+                )
+                for mask, vk, act in fn_map:
+                    if rising & mask:
+                        ast_st["fn_used"] = True
+                        ok = _send_win_hotkey(vk)
+                        self.log("fn_combo", action=act, ok=ok)
 
         def _patched_on_input_rpc(self, m):
             _orig_on_input_rpc(self, m)
@@ -299,16 +501,16 @@ def _install_125hz_patch():
 
         def _patched_cs_stop(self):
             _cancel_capture_timer(self)
-            _cancel_assistant_timer(self)
             self._capture_held = False
             self._assistant_held = False
+            self._assistant_fn_used = False
             return _orig_cs_stop(self)
 
         def _patched_cs_reset_boot(self, reason="new offer"):
             _cancel_capture_timer(self)
-            _cancel_assistant_timer(self)
             self._capture_held = False
             self._assistant_held = False
+            self._assistant_fn_used = False
             return _orig_cs_reset_boot(self, reason)
 
         _cs.ControllerSession._on_input_rpc = _patched_on_input_rpc
