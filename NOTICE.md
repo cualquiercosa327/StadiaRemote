@@ -1,6 +1,6 @@
 # NOTICE - Third-Party Components
 
-This kit is **Forked from [stadiacast](https://github.com/jkfran/stadiacast)** and
+This kit is **based on [stadiacast](https://github.com/jkfran/stadiacast)** and
 bundles/references several open-source projects. All credits and licenses below belong
 to their respective authors.
 
@@ -27,7 +27,7 @@ to their respective authors.
 
 ## stadiatool (backup / flash utility)
 
-- Repository: https://github.com/GaryOderNichts/stadiatool
+- Repository: https://github.com/GaryOderNichts/StadiaController
 - Author: GaryOderNichts
 - License: MIT License
 - Copyright (c) 2023 GaryOderNichts
@@ -35,6 +35,23 @@ to their respective authors.
 - Modifications in this kit: patched read path for the restricted flashloader
   (`setupFlashRegs`, `IPRXFCR` rewrite before each read), hidapi backend to avoid
   Windows HID conflicts.
+- License file: `firmware_lab/stadiatool_win/LICENSE.txt` (MIT, reproduced from
+  the upstream project).
+
+## nxp-sdp-overrun (SDP / HAB unlock)
+
+- Repository: https://codeberg.org/tchebb/nxp-sdp-overrun
+- Author: Thomas Hebb (tchebb)
+- License: GNU General Public License v3.0 only (GPL-3.0-only)
+- Copyright (c) 2026 Thomas Hebb
+- Role: SDP buffer-overflow exploit used to unlock the i.MX RT1060 HAB signature
+  check (including the permanent `FIELD_RETURN` eFuse path) before flashing.
+- Files: `firmware_lab/sdp_win/` (`main.py`, `structtuple.py`, `targetmemory.py`,
+  `win_sdp_overrun.py`). The original `Copyright (C) 2026 Thomas Hebb` and
+  `SPDX-License-Identifier: GPL-3.0-only` headers are retained in the source.
+- Local changes: CRLF/BOM conversion, two comment wording edits, and the Windows
+  launcher `win_sdp_overrun.py`.
+- License file: `firmware_lab/sdp_win/LICENSE` (GPL-3.0, reproduced from upstream).
 
 ## 0x-dogfood flasher (WebHID web flasher)
 
@@ -58,6 +75,29 @@ to their respective authors.
 - Version used: VB-CABLE Driver Pack 46
 - Role: Virtual audio loopback cable enabling `CABLE Output (VB-Audio Virtual Cable)` as a Windows microphone input for the Stadia controller.
 
+## HidHide (input device hiding)
+
+- Repository: https://github.com/nefarius/HidHide
+- Authors: Eric Korff de Gidts, Benjamin Höglinger-Stelzer and contributors
+- License: MIT License
+- Files: `drivers/HidHide/HidHide_1.5.230_x64.exe`
+- Role: hides the physical Stadia controller from games so the virtual gamepad is
+  the only visible input device.
+- License file: `drivers/HidHide/LICENSE.txt` (MIT, reproduced from upstream).
+
+## ViGEm (virtual gamepad)
+
+- Repository: https://github.com/ViGEm
+- Role: ViGEmBus / ViGEmClient is used to expose a virtual Xbox 360 or PS4 gamepad
+  on Windows. `tools/stadiacast-125hz/ViGEmClient.dll` is included; the ViGEmBus
+  driver is installed separately by the setup script.
+
+## Zadig (WinUSB driver binding)
+
+- Website: https://zadig.akeo.ie/
+- Role: referenced by the one-click flasher to bind WinUSB when the controller is
+  in SDP mode. Not bundled in this repository; download from the official site.
+
 ## Google firmware image
 
 - File: `ota.316382.stable-channel.gotham-pvt-b.da986392604309ea67eab5fa84f747e955f2875c.bin`
@@ -72,4 +112,5 @@ to their respective authors.
 ---
 
 The documentation, configurator and glue scripts added by this kit are MIT licensed
-(see `LICENSE`). Special thanks again to jkfran - this project is Forked from stadiacast.
+(see `LICENSE`). Special thanks again to tchebb and jkfran — this project is based
+on stadiacast and would not exist without their work.

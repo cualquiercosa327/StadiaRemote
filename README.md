@@ -7,6 +7,8 @@ Windows dual-mode (1000 Hz Wired USB + 250 Hz 5 GHz Wi-Fi) suite and custom `316
 
 > **End-User Guide (Bilingual English / 中文):** See [StadiaRemote1.5.0使用说明-UserGuide.md](StadiaRemote1.5.0使用说明-UserGuide.md).
 
+> **Third-party credits and licenses:** See [NOTICE.md](NOTICE.md).
+
 ---
 
 ## What's New in v1.5.0
