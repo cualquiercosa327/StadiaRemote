@@ -87,16 +87,26 @@ to their respective authors.
 
 ## ViGEm (virtual gamepad)
 
-- Repository: https://github.com/ViGEm
-- Role: ViGEmBus / ViGEmClient is used to expose a virtual Xbox 360 or PS4 gamepad
-  on Windows. `tools/stadiacast-125hz/ViGEmClient.dll` is included; the ViGEmBus
-  driver is installed separately by the setup script.
+- Repository: https://github.com/nefarius/ViGEmClient
+- Author: Benjamin Höglinger-Stelzer (Nefarius)
+- License: MIT License
+- Copyright (c) 2018 Benjamin Höglinger-Stelzer
+- Files: `tools/stadiacast-125hz/ViGEmClient.dll` (client library). The ViGEmBus
+  driver itself is not bundled and is installed separately by the setup script.
+- Role: ViGEmClient is used to expose a virtual Xbox 360 or PS4 gamepad on Windows.
+- License file: `tools/stadiacast-125hz/ViGEmClient.LICENSE.txt` (MIT, reproduced
+  from the upstream project).
 
 ## Zadig (WinUSB driver binding)
 
-- Website: https://zadig.akeo.ie/
-- Role: referenced by the one-click flasher to bind WinUSB when the controller is
-  in SDP mode. Not bundled in this repository; download from the official site.
+- Repository: https://github.com/pbatard/libwdi (Zadig is built from libwdi)
+- Author: Pete Batard and libwdi contributors
+- License: GNU General Public License v3.0 (GPL-3.0)
+- Files: `firmware_lab/tools/zadig-2.9.exe` (bundled, unmodified)
+- Role: binds WinUSB when the controller is in SDP mode; launched by the
+  one-click flasher.
+- License file: `firmware_lab/tools/LICENSE-zadig.txt` (GPL-3.0, reproduced from
+  the upstream project). Source code is available at the repository above.
 
 ## Google firmware image
 

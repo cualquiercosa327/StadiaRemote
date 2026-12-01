@@ -35,7 +35,7 @@ Windows dual-mode (1000 Hz Wired USB + 250 Hz 5 GHz Wi-Fi) suite and custom `316
 ### 2. Windows One-Click Firmware Flasher (`firmware_lab/`)
 - `一键刷机-FlashFirmware.bat` / `flash_oneclick.ps1`:
   - Retail-only warning for DVT serials `91`–`94`. The current v1.5.0 one-click flow prints this warning but does **not** enforce a serial-number gate; verify the serial manually before flashing. Firmware selector: Dual-Mode 1000/250 Hz, Wired-Only 1000 Hz, or Stock `316382` restore.
-  - Auto-detects `1FC9:0135` SDP mode and launches `tools/zadig-2.9.exe` if `WinUSB` is not yet bound.
+  - Auto-detects `1FC9:0135` SDP mode and launches `firmware_lab/tools/zadig-2.9.exe` if `WinUSB` is not yet bound.
   - Runs `sdp_win/win_sdp_overrun.py` (supports `--permanent` `FIELD_RETURN` eFuse unlock with case-insensitive `REOPEN` confirmation), waits for re-enumeration, loads `flashloader`, and flashes Application B (`0x60840000`) via `stadiatool_win/stadiatool.py`.
 
 ### 3. One-Click BLE Wi-Fi Provisioner (`scripts/` & `tools/stadiacast-125hz/`)
