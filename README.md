@@ -9,6 +9,12 @@ Windows dual-mode (1000 Hz Wired USB + 250 Hz 5 GHz Wi-Fi) suite and custom `316
 
 > **Third-party credits and licenses:** See [NOTICE.md](NOTICE.md).
 
+> **Reuse / upstream:** Everything written for this kit is MIT licensed (see
+> [LICENSE](LICENSE)). Upstream authors are welcome to copy, modify and merge any
+> of it into their own projects — including stadiacast — without asking. Just keep
+> the MIT copyright and permission notice with the copied code. Third-party
+> components keep their own licenses (see [NOTICE.md](NOTICE.md)).
+
 ---
 
 ## What's New in v1.5.0

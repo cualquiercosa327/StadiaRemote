@@ -111,6 +111,20 @@ to their respective authors.
 
 ---
 
-The documentation, configurator and glue scripts added by this kit are MIT licensed
-(see `LICENSE`). Special thanks again to tchebb and jkfran — this project is based
-on stadiacast and would not exist without their work.
+## Reuse and upstream contributions
+
+The documentation, configurator and glue scripts added by this kit are MIT
+licensed (see `LICENSE`). Upstream authors — in particular the maintainers of
+stadiacast and nxp-sdp-overrun — are welcome to copy, modify, merge, publish and
+redistribute any of this code in their own projects, including upstream
+stadiacast, without asking for permission. The only condition is that the MIT
+copyright notice and permission notice travel with any copied or substantially
+used portion.
+
+This permission covers only the code written for this kit. The bundled
+third-party components listed above keep their own licenses (notably
+nxp-sdp-overrun, GPL-3.0); those terms still apply to those files and this
+project cannot relicense them.
+
+Special thanks again to tchebb and jkfran — this project is based on stadiacast
+and would not exist without their work.
