@@ -1,13 +1,23 @@
 ﻿$ErrorActionPreference = "Stop"
 
-$py = "C:\Users\nobodon\AppData\Local\Programs\WorkBuddy\resources\vendor\python\python.exe"
-$sdpDir = "D:\google stadia\firmware_lab\sdp_win"
-$toolDir = "D:\google stadia\firmware_lab\stadiatool_win"
-$zadig = "D:\google stadia\firmware_lab\tools\zadig-2.9.exe"
+# All paths are resolved relative to this script so the repo works from any
+# clone location. Override the Python interpreter with $env:STADIA_PY if needed.
+$fwLab   = $PSScriptRoot                      # firmware_lab/
 
-$fwDual = "D:\google stadia\firmware_lab\out\316382_1000hz_wired_250hz_wifi.bin"
-$fwWired = "D:\google stadia\firmware_lab\out\316382_1000hz_wired_only.bin"
-$fwStock = "D:\google stadia\firmware_lab\stadiatool_win\data\ota.316382.stable-channel.gotham-pvt-b.da986392604309ea67eab5fa84f747e955f2875c.bin"
+$py = if ($env:STADIA_PY) { $env:STADIA_PY } else { "python" }
+if (-not (Get-Command $py -ErrorAction SilentlyContinue)) {
+    Write-Host "Python was not found in PATH." -ForegroundColor Red
+    Write-Host "请先安装 Python，或将环境变量 STADIA_PY 设置为 python.exe 的完整路径。" -ForegroundColor Red
+    exit 1
+}
+
+$sdpDir  = Join-Path $fwLab "sdp_win"
+$toolDir = Join-Path $fwLab "stadiatool_win"
+$zadig   = Join-Path $fwLab "tools\zadig-2.9.exe"
+
+$fwDual  = Join-Path $fwLab "out\316382_1000hz_wired_250hz_wifi.bin"
+$fwWired = Join-Path $fwLab "out\316382_1000hz_wired_only.bin"
+$fwStock = Join-Path $toolDir "data\ota.316382.stable-channel.gotham-pvt-b.da986392604309ea67eab5fa84f747e955f2875c.bin"
 
 Write-Host "==================================================================" -ForegroundColor Cyan
 Write-Host "  StadiaRemote v1.5.0 - Windows One-Click Flasher / 一键自动刷机工具" -ForegroundColor Cyan
