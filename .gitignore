@@ -17,3 +17,10 @@ backup-*/
 firmware_lab/stadiatool_win/data/ota.*.stable-channel.gotham-pvt-*.bin
 tools/flasher/src/data/ota.*.stable-channel.gotham-pvt-*.bin
 firmware_lab/out/*.bin
+
+# Google Bluetooth-mode (bruce) firmware images - not committed; see docs/08-tools-and-offline.md
+firmware_lab/stadiatool_win/data/bruce_*.bin
+tools/flasher/src/data/bruce_*.bin
+
+# Runtime state written by the gamepad mode switcher
+gamepad_mode.txt

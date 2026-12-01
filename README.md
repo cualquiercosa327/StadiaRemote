@@ -1,7 +1,6 @@
 # StadiaRemote v1.5.0
 
-> **Security repack (2026-11-30):** Google OTA and generated firmware binaries are no
-> longer included. Run the verified download script described below before flashing.
+> **Security repack (2026-11-30):** No Google firmware binaries are included. Run the verified download script described below before flashing.
 
 Windows dual-mode (1000 Hz Wired USB + 250 Hz 5 GHz Wi-Fi) suite and custom `316382` firmware toolkit for the **Google Stadia Controller**.
 

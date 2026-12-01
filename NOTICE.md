@@ -110,7 +110,8 @@ to their respective authors.
 - License: MIT License
 - Copyright (c) 2018 Benjamin Höglinger-Stelzer
 - Files: `tools/stadiacast-125hz/ViGEmClient.dll` (client library). The ViGEmBus
-  driver itself is not bundled and is installed separately by the setup script.
+  driver itself is not bundled and is installed separately by the setup script;
+  it is licensed BSD-3-Clause (https://github.com/nefarius/ViGEmBus).
 - Role: ViGEmClient is used to expose a virtual Xbox 360 or PS4 gamepad on Windows.
 - License file: `tools/stadiacast-125hz/ViGEmClient.LICENSE.txt` (MIT, reproduced
   from the upstream project).
@@ -126,17 +127,22 @@ to their respective authors.
 - License file: `firmware_lab/tools/LICENSE-zadig.txt` (GPL-3.0, reproduced from
   the upstream project). Source code is available at the repository above.
 
-## Google firmware image
+## Google firmware images (Gotham / Bruce)
 
-- File: `ota.316382.stable-channel.gotham-pvt-b.da986392604309ea67eab5fa84f747e955f2875c.bin`
-- Origin: Google official OTA package
-- Role: restoring an own device to a working retail firmware.
-- Note: the binary is not committed or bundled in release archives. Run
-  `scripts/download-firmware-下载固件.ps1` to download the official OTA image into
-  `tools/flasher/src/data/` and verify its fixed SHA-256 before using the local flasher.
-  The standalone `firmware/` folder contains checksums only. The image remains
-  Google's proprietary software and the Google Terms of Service
-  (https://policies.google.com/terms) apply to it; evaluate applicable terms
+- Files: `ota.*.stable-channel.gotham-pvt-*.bin` (Wi-Fi mode) and
+  `bruce_dvt_a_dev_signed.bin` / `bruce_dvt_a_stage_signed.bin` /
+  `bruce_pvt_a_prod_signed.bin` (Bluetooth mode)
+- Origin: Google official firmware packages (Wi-Fi-mode OTA images; Bluetooth-mode
+  images from the original Google Bluetooth updater)
+- Role: restoring an own device to a working retail firmware, and the Bluetooth-mode
+  upgrade path for controllers still on 169429.
+- Note: none of these binaries are committed or bundled in the repository or in
+  release archives. Wi-Fi-mode images: run `scripts/download-firmware-下载固件.ps1`
+  to download the official OTA image and verify its fixed SHA-256. Bluetooth-mode
+  images: obtain them from a community archive (see
+  `docs/08-tools-and-offline.md`) and verify the SHA-256 listed there.
+  The images remain Google's proprietary software and the Google Terms of Service
+  (https://policies.google.com/terms) apply to them; evaluate applicable terms
   before any redistribution.
 
 ---

@@ -129,6 +129,21 @@ certutil -hashfile ota.316382...bin SHA256
 **Do not flash a file whose hashes do not match.** Your AI assistant should check these
 values for you. `firmware/SHA256SUMS.md` repeats the checksums for reference.
 
+### Bluetooth-mode (bruce) firmware images
+
+The Bluetooth-mode images are also not committed to this repository. They are needed
+by the WebHID flasher's Bluetooth-mode path and by the 169429 upgrade flow. Get them
+from a community archive (for example the two listed above), place them in
+`tools/flasher/src/data/` and `firmware_lab/stadiatool_win/data/`, and verify:
+
+| File | Size | SHA256 |
+|---|---|---|
+| `bruce_dvt_a_dev_signed.bin` | 1,050,984 bytes | `2ba45219a35403c43a1a65130b278823b04f05635efe1c4a5a6989a0c78b7245` |
+| `bruce_dvt_a_stage_signed.bin` | 1,050,984 bytes | `e0bbada02813b3bae8657261502bf36c6f93d1f46da3005b2bfae27a794bcaf0` |
+| `bruce_pvt_a_prod_signed.bin` | 1,050,984 bytes | `466ddd2dbcd8d1a66e2826f25849a6e5e45d9bb7e696e3fe0d500af56a5507a3` |
+
+**Do not flash a bruce image whose hash does not match either.**
+
 Note: the factory 169429 backup is also not included - it must be dumped from your own
 controller, because it is unique to your device and is your only way back.
 
