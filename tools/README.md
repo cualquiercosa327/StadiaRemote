@@ -50,8 +50,9 @@ tools/
 
 ## flasher
 
-- Community 0x WebHID page. The included `app.js` adds the Dogfood button and fixes
-  its click handler.
+- Backup of Google's Stadia Controller flasher page, archived by Luigi Mannoni:
+  https://github.com/luigimannoni/stadia-controller-flasher
+- The included `app.js` adds the Dogfood button and fixes its click handler.
 
 ## ffmpeg
 

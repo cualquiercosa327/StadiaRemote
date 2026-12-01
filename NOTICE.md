@@ -55,16 +55,32 @@ to their respective authors.
 
 ## 0x-dogfood flasher (WebHID web flasher)
 
-- Source: community 0x flashing page, localised in this kit
-- Role: writes 316382 through Chrome WebHID.
+- Original: the Google Stadia Controller flasher page that was served at
+  https://stadia.google.com/controller/ (proprietary, © Google).
+- Archived by: Luigi Mannoni — https://github.com/luigimannoni/stadia-controller-flasher
+  (public page: https://luigimannoni.github.io/stadia-controller-flasher/). The archive
+  repository carries no open-source license; it is retained so device owners can keep
+  flashing their own controllers after Google retired the original site.
+- Community research credits (r/stadia): /u/ig-88ms, /u/debianite, /u/madushan1000 and
+  /u/parkerlreed, for locating the hidden firmware files and documenting the process.
+- Files: `tools/flasher/src/` (`index.html`, `app.js`, `app.css`, `bin.js`, localised
+  controller strings, flashloader data binaries).
 - Modification in this kit: added the `Revert to Wi-Fi mode (Dogfood only)` button and
   fixed the argument-count bug that made it unclickable.
+- Note: included for archival/interoperability purposes only, so owners can restore
+  their own devices. No license is claimed over the original Google code and no
+  commercial use is intended.
 
 ## ffmpeg (headset audio & microphone decoding)
 
-- Repository: https://ffmpeg.org/
-- License: LGPL or GPL depending on build
+- Website: https://ffmpeg.org/
+- License: LGPL-2.1+ with optional GPL components; the gyan.dev "essentials" build
+  used here is licensed GPL v3 (https://www.gnu.org/licenses/gpl-3.0.html). Source
+  code for the build is available from https://ffmpeg.org/download.html and
+  https://www.gyan.dev/ffmpeg/builds/.
 - Build used: gyan.dev essentials (v9.1), libopus enabled
+- Note: not bundled in this repository; users download the build separately during
+  setup (see `docs/08-tools-and-offline.md` for links and checksums).
 - Role: Opus codec for controller microphone decoding (`--mic-device`) and headset audio (`--audio-source system`).
 
 ## VB-CABLE Virtual Audio Device (controller microphone routing)
@@ -72,6 +88,8 @@ to their respective authors.
 - Website: https://vb-audio.com/Cable/
 - Author: VB-Audio Software (Vincent Burel)
 - License: Donationware (freeware for personal use; redistributed AS-IS without modification)
+- License text: `drivers/VBCABLE/readme.txt` (LICENSE section, shipped with the
+  original package); terms at https://vb-audio.com/Services/licensing.htm
 - Version used: VB-CABLE Driver Pack 46
 - Role: Virtual audio loopback cable enabling `CABLE Output (VB-Audio Virtual Cable)` as a Windows microphone input for the Stadia controller.
 
@@ -116,7 +134,9 @@ to their respective authors.
 - Note: the binary is not committed or bundled in release archives. Run
   `scripts/download-firmware-下载固件.ps1` to download the official OTA image into
   `tools/flasher/src/data/` and verify its fixed SHA-256 before using the local flasher.
-  The standalone `firmware/` folder contains checksums only. Evaluate applicable terms
+  The standalone `firmware/` folder contains checksums only. The image remains
+  Google's proprietary software and the Google Terms of Service
+  (https://policies.google.com/terms) apply to it; evaluate applicable terms
   before any redistribution.
 
 ---
